@@ -81,6 +81,9 @@ export function buildPopupHtml(feature: FeatureRecord): string {
     body += row("Logradouro", feature.logradouro);
     body += row("Subprefeitura", feature.subprefeitura);
     body += row("Turno", feature.turno);
+    if (feature.horario) {
+      body += row("Horário", feature.horario);
+    }
     body += row("Frequência", displayFrequency(feature.frequencia));
     if (feature.volumetria) {
       body += row("Volumetria", feature.volumetria);

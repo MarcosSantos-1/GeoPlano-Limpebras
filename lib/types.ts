@@ -8,6 +8,7 @@ export type FeatureRecord = {
   turno?: string | null;
   frequencia?: string | null;
   cronograma?: string | null;
+  horario?: string | null;
   logradouro?: string | null;
   service_type?: string | null;
   service_type_code?: string | null;
