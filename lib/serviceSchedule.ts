@@ -1,3 +1,4 @@
+import { nonBusinessReason } from "@/lib/businessDays";
 import { minDistancePointToPolylineMeters, OVERLAPPING_LINE_PICK_METERS } from "@/lib/polylineDistance";
 import type { FeatureRecord } from "@/lib/types";
 
@@ -261,7 +262,51 @@ export function nextScheduleDateForFeature(feature: FeatureRecord, service: Esca
   };
 }
 
-export function findScheduleMatch(features: FeatureRecord[], point: [number, number], service: EscalonadoServiceKey): ScheduleMatch | null {
-  const match = findNearestFeatureAtPoint(features, point);
-  return match ? nextScheduleDateForFeature(match, service) : null;
+export type SchedulePlan = {
+  setor: string;
+  frequency: string;
+  /** null quando o cronograma carregado não tem mais datas futuras. */
+  nextDate: Date | null;
+  /** Data seguinte, preenchida só quando a próxima é hoje. */
+  laterDate: Date | null;
+  /** O que mostrar no lugar da data quando nextDate é null. */
+  noDateLabel: string;
+};
+
+/** Setores sem datas futuras: o novo plano de trabalho assume a partir de fevereiro de 2027. */
+export const NO_DATE_LABEL = "Novo plano a partir de fevereiro";
+
+/** Datas dos dias da semana do texto nas próximas semanas. */
+function weekdayDates(value: string | null | undefined, days: number): Date[] {
+  const weekdays = weekdaysFromText(value);
+  const today = normalizeToday();
+  return Array.from({ length: days }, (_, offset) =>
+    new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset),
+  ).filter((date) => weekdays.includes(date.getDay()));
+}
+
+/** Setor que atende o ponto e sua próxima programação em dia útil, mesmo que não haja mais datas futuras. */
+export function findSchedulePlan(
+  features: FeatureRecord[],
+  point: [number, number],
+  { skipToday = false }: { skipToday?: boolean } = {},
+): SchedulePlan | null {
+  const feature = findNearestFeatureAtPoint(features, point);
+  if (!feature) return null;
+  const today = normalizeToday().getTime();
+  const listed = parseScheduleDates(feature.cronograma);
+  const upcoming = (listed.length > 0 ? listed : weekdayDates(feature.cronograma || feature.frequencia, 28))
+    .filter((date) => (skipToday ? date.getTime() > today : date.getTime() >= today));
+  const dates = upcoming.filter((date) => !nonBusinessReason(date));
+  const weekdays = listed.length > 0 ? null : feature.cronograma;
+  const unscheduled = normalizeText(feature.cronograma ?? "").includes("sem programacao");
+  return {
+    setor: feature.setor,
+    frequency: unscheduled ? "" : [feature.frequencia, weekdays].filter(Boolean).join(" · "),
+    nextDate: dates[0] ?? null,
+    laterDate: dates[0]?.getTime() === today ? dates[1] ?? null : null,
+    noDateLabel: upcoming.length > 0
+      ? "Só há datas em fim de semana ou feriado"
+      : unscheduled ? "Sem programação (plano provisório)" : NO_DATE_LABEL,
+  };
 }

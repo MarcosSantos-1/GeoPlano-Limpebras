@@ -8,8 +8,22 @@ export type FlipSacMapPoint = {
   address: string;
   regional: string;
   color?: string;
+  iconClass?: string;
+  /** Texto no lugar do ícone (ex.: ordem no roteiro). */
+  markerText?: string;
   lat: number;
   lon: number;
+  statusLabel?: string;
+  procedente?: string;
+  origem?: string;
+  registroDate?: string;
+  lastUpdateDate?: string;
+};
+
+export type FlipSacMapLegendItem = {
+  label: string;
+  color: string;
+  iconClass?: string;
 };
 
 const FlipSacMapClient = dynamic(() => import("./FlipSacMapInner"), {
@@ -21,6 +35,14 @@ const FlipSacMapClient = dynamic(() => import("./FlipSacMapInner"), {
   ),
 });
 
-export function FlipSacMap({ points }: { points: FlipSacMapPoint[] }) {
-  return <FlipSacMapClient points={points} />;
+export function FlipSacMap({
+  points,
+  legend,
+  heightClass,
+}: {
+  points: FlipSacMapPoint[];
+  legend?: FlipSacMapLegendItem[];
+  heightClass?: string;
+}) {
+  return <FlipSacMapClient points={points} legend={legend} heightClass={heightClass} />;
 }

@@ -1,26 +1,12 @@
 import { NextResponse } from "next/server";
 import { promises as fs } from "fs";
 import path from "path";
+import type { AnswerService, AnswerStatus, AnswerTemplate } from "@/lib/sacAnswers";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-type AnswerStatus = "procede" | "executado" | "nao-procede" | "fora-escopo" | "outro";
-
-type AnswerTemplate = {
-  code: string;
-  title: string;
-  status: AnswerStatus;
-  message: string;
-};
-
-type AnswerService = {
-  number: string;
-  title: string;
-  templates: AnswerTemplate[];
-};
-
-const ANSWERS_PATH = path.resolve(process.cwd(), "..", "mapsDescription", "zFLIP", "AnswersPattern.md");
+const ANSWERS_PATH = path.join(process.cwd(), "data", "respostas-flip.md");
 
 function normalizeText(value: string): string {
   return value
@@ -55,7 +41,7 @@ function parseAnswers(raw: string): Record<string, AnswerService> {
 
   for (const line of lines) {
     const serviceMatch = line.match(/^(\d+)\s*[–-]\s+(.+)$/);
-    const templateMatch = line.match(/^(\d+\.\d+)\.?\s*[–-]\s+(.+)$/);
+    const templateMatch = line.match(/^(\d+\.\d+[a-z]?)\.?\s*[–-]\s+(.+)$/);
 
     if (serviceMatch && !templateMatch) {
       flushTemplate();
